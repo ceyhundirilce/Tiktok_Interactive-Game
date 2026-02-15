@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Elite Battle Arena v5.5 - TikTok Edition</title>
+    <style>
+        :root {
+            --blue: #00f2ff;
+            --blue-glow: rgba(0, 242, 255, 0.5);
+            --red: #ff004c;
+            --red-glow: rgba(255, 0, 76, 0.5);
+            --gold: #ffcc00;
+            --bg: #05050a;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: var(--bg);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 242, 255, 0.5) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(255, 0, 76, 0.5) 0%, transparent 40%);
+            font-family: 'Orbitron', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            height: 100vh;
+            padding-left: 60px;
+            gap: 60px;
+        }
+
+        #arenaWrapper {
+            position: relative;
+            padding: 6px; 
+            background: linear-gradient(90deg, var(--blue), var(--red), var(--blue));
+            background-size: 200% 200%;
+            border-radius: 35px;
+            animation: borderGlow 4s linear infinite;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes borderGlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        #canvasContainer {
+            position: relative;
+            width: 1000px;
+            height: 550px;
+            background: #000;
+            border-radius: 30px;
+            overflow: hidden;
+        }
+
+        #historyPanel {
+            background: linear-gradient(180deg, rgba(15, 15, 25, 0.95) 0%, rgba(5, 5, 10, 0.98) 100%);
+            padding: 20px;
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-left: 2px solid var(--gold);
+            backdrop-filter: blur(25px);
+            width: 300px;
+            height: 270px;
+            box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            margin-top: -150px;
+            margin-left: 5px;
+        }
+
+        .history-title { 
+            font-size: 11px; 
+            color: var(--gold); 
+            margin-bottom: 20px; 
+            letter-spacing: 4px; 
+            text-transform: uppercase; 
+            font-weight: 900;
+            display: flex; 
+            align-items: center; 
+            gap: 10px;
+        }
+
+        #historyItems { flex-grow: 1; display: flex; flex-direction: column; gap: 12px; }
+
+        .history-item { 
+            font-size: 13px; 
+            padding: 10px 15px; 
+            border-radius: 12px;
+            background: rgba(255,255,255,0.02); 
+            border: 1px solid rgba(255,255,255,0.05);
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between;
+            transition: 0.3s; 
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .history-rank { flex: 1; font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.3); text-align: left; }
+        .history-label { flex: 2; font-weight: 700; text-align: center; }
+        .history-perc { flex: 1; font-size: 12px; font-weight: 900; color: var(--gold); text-align: right; }
+
+        .win-blue { border-right: 4px solid var(--blue); }
+        .win-red { border-right: 4px solid var(--red); }
+        .win-draw { border-right: 4px solid var(--gold); }
+
+        #winnerOverlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.92); z-index: 100; backdrop-filter: blur(10px);
+        }
+
+        #winnerOverlay h1 { font-size: 80px; margin: 10px 0; letter-spacing: 10px; font-weight: 900; }
+
+        .game-main-area { display: flex; flex-direction: column; align-items: center; }
+        .bottom-ui { margin-top: 25px; width: 1000px; }
+        .main-score { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .score-box { width: 150px; font-size: 48px; font-weight: 900; }
+        
+        #bPerc { text-align: left; text-shadow: 0 0 15px var(--blue-glow); color: var(--blue); }
+        #rPerc { text-align: right; text-shadow: 0 0 15px var(--red-glow); color: var(--red); }
+
+        .timer-wrapper {
+            text-align: center; 
+            background: rgba(255,255,255,0.03);
+            padding: 10px 40px; 
+            border-radius: 40px; 
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .timer-label { font-size: 12px; font-weight: 900; color: var(--gold); letter-spacing: 3px; display: block; margin-bottom: 2px;}
+        #timer { font-size: 36px; color: var(--gold); font-weight: 900; }
+
+        .progress-container {
+            width: 100%;
+            height: 30px;
+            border-radius: 50px;
+            position: relative;
+            overflow: hidden;
+            padding: 3px; 
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(0, 0, 0, 0.8);
+        }
+
+        .progress-bar-inner {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            border-radius: 40px;
+            overflow: hidden;
+            position: relative;
+            mask-image: linear-gradient(to right, black, black); 
+        }
+
+        #bBar {
+            background: linear-gradient(90deg, #0055ff, var(--blue));
+            box-shadow: inset -10px 0 20px rgba(0, 242, 255, 0.4);
+            transition: width 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        #rBar {
+            background: linear-gradient(90deg, var(--red), #880022);
+            box-shadow: inset 10px 0 20px rgba(255, 0, 76, 0.4);
+            transition: width 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .progress-bar-inner::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0.2) 50%,
+                transparent 100%
+            );
+            background-size: 200% 100%;
+            animation: energyFlow 2s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes energyFlow {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .empty-history { color: rgba(255,255,255,0.1); font-size: 11px; text-align: center; margin-top: 40px; }
+
+        #audioPrompt {
+            position: fixed; bottom: 20px; right: 20px; color: var(--gold);
+            font-size: 10px; opacity: 0.5; letter-spacing: 1px;
+        }
+
+        @keyframes flashGlow {
+            0%   { opacity: 1; transform: scale(1); }
+            25%  { opacity: 0.3; transform: scale(1.03); }
+            50%  { opacity: 1; transform: scale(1); }
+            75%  { opacity: 0.3; transform: scale(1.03); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .history-item.flash {
+            animation: flashGlow 0.5s ease-in-out 6;
+        }
+
+
+/* --- EN GÜNCEL WELCOME PANEL TASARIMI --- */
+.welcome-toast {
+    position: fixed;   /* absolute değil */
+    top: 100px;
+    right: 50px;
+    left: auto;
+    transform: none;
+    width: 400px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+
+    pointer-events: none;
+    z-index: 99999; /* en üstte garanti */
+}
+
+
+
+.welcome-toast {
+    position: fixed;
+    top: 100px;
+    right: 25px;
+    width: 400px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    align-items: center;   /* ← burayı değiştir */
+    pointer-events: none;
+    z-index: 99999;
+}
+
+.welcome-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    color: var(--gold);
+    letter-spacing: 10px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    opacity: 0.9;
+    text-shadow: 0 0 10px rgba(255, 204, 0, 0.4);
+    animation: titleFade 0.5s ease-out;
+}
+
+.welcome-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(24px, 4vw, 36px);
+    font-weight: 900;
+    color: #ffffff;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    animation: welcomeGlitch 3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+
+/* --- OYUNCU HOŞGELDİN --- */
+@keyframes titleFade {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 0.9; transform: translateY(0); }
+}
+
+@keyframes welcomeGlitch {
+    0% { 
+        opacity: 0; 
+        transform: scale(0.5);
+    }
+    10% { 
+        opacity: 1; 
+        transform: scale(1.1);
+    }
+    15% { 
+        transform: scale(1) skewX(10deg);
+    }
+    20% { 
+        transform: scale(1) skewX(0deg); 
+    }
+    85% { 
+        opacity: 1; 
+        transform: translateY(0) scale(1); 
+    }
+    100% { 
+        opacity: 0; 
+        transform: translateY(-40px) scale(1.05);
+    }
+}
+
+
+
+
+.portal-line {
+    position: fixed;
+    bottom: 0px;
+    right: 0px;
+    width: 440px;
+    height: 0;
+    z-index: 9999;
+}
+
+.portal-line::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 5px;
+
+    background: rgba(255, 255, 0, 1);
+
+    filter: blur(5px);
+    pointer-events: none;
+
+    /* Yumuşak bir nefes alma efekti */
+    animation: whiteGlow 5s infinite ease-in-out;
+}
+
+@keyframes whiteGlow {
+    0%, 100% {
+        opacity: 0.8;
+        transform: scaleY(0.5);
+
+    }
+    50% {
+        opacity: 1; /* Parlaklık artışı */
+        transform: scaleY(2); /* Çok hafif yana doğru genişleme */
+
+    }
+}
+
+
+
+
+
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div id="audioPrompt">CLICK!</div>
+
+    <div class="game-main-area">
+        <div id="arenaWrapper">
+            <div id="canvasContainer">
+                <div id="winnerOverlay">
+                    <p style="color: var(--gold); letter-spacing: 5px; margin: 0;">SYSTEM CHAMPION</p>
+                    <h1 id="winText">BLUE</h1>
+                    <p id="resetText" style="font-size: 12px; opacity: 0.6; letter-spacing: 2px;">YENİ SİMÜLASYON HAZIRLANIYOR...</p>
+                </div>
+                <canvas id="arenaCanvas"></canvas>
+            </div>
+        </div>
+
+        <div class="bottom-ui">
+            <div class="main-score">
+                <div class="score-box" id="bPerc">50%</div>
+                <div class="timer-wrapper">
+                    <span class="timer-label">< TIME ></span>
+                    <span id="timer">0</span>
+                </div>
+                <div class="score-box" id="rPerc">50%</div>
+            </div>
+            <div class="progress-container">
+                <div class="progress-bar-inner">
+                    <div id="bBar" style="width: 50%;"></div>
+                    <div id="rBar" style="width: 50%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="historyPanel">
+        <div class="history-title">RANKING SYSTEM</div>
+        <div id="historyItems">
+            <div class="empty-history">Veri bekleniyor...</div>
+        </div>
+    </div>
+
+
+<div class="portal-line">
+    <div class="energy-particle"></div>
+    <div class="energy-particle"></div>
+    <div class="energy-particle"></div>
+    <div class="energy-particle"></div>
+    <div class="energy-particle"></div>
+    <div class="energy-particle"></div>
+    <div class="energy-particle"></div>
+    <div class="energy-particle"></div>
+</div>
+
+
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        let blueFlashUntil = 0;
+        let redFlashUntil = 0;
+
+        // Müzik Sistemi Değişkenleri
+        let musicStep = 0;
+        const scale = [110, 130.81, 146.83, 164.81, 196.00]; // Pentatonik fütüristik bas dizisi
+
+        // Klavye Kontrolleri
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'b') window.boostTeam('blue');
+            if (e.key.toLowerCase() === 'r') window.boostTeam('red');
+        });
+
+        const socket = io();
+        socket.on('boost', (team) => { if(window.boostTeam) window.boostTeam(team); });
+
+// --- YENİ MÜZİK SİSTEMİ ---
+let currentTrackIndex = 0;
+// Şarkı isimlerini klasöründeki isimlerle aynı yapmayı unutma!
+const playlist = [
+    'music1.mp3', 
+    'music2.mp3'
+];
+
+const bgMusic = new Audio();
+bgMusic.volume = 0.2; 
+
+function playNextTrack() {
+    bgMusic.src = playlist[currentTrackIndex];
+    bgMusic.load();
+    
+    bgMusic.oncanplaythrough = () => {
+        bgMusic.playbackRate = 1.04; // Telif koruması için %4 hızlandırma
+        bgMusic.play().catch(e => console.log("Müzik başlatılamadı:", e));
+    };
+
+    bgMusic.onended = () => {
+        currentTrackIndex = (currentTrackIndex + 1) % playlist.length;
+        playNextTrack();
+    };
+}
+
+// Sunucudan (app.js) gelen hoş geldin sinyalini dinle
+socket.on('new_member', (data) => {
+
+    playSound(900, 'sine', 0.5, 1, 700);
+
+    // Eğer hali hazırda welcome varsa sil
+    const existing = document.querySelector('.welcome-toast');
+    if (existing) {
+        existing.remove();
+    }
+
+    const container = document.createElement('div');
+    container.className = 'welcome-toast';
+
+    const cleanName = data.nickname || data.uniqueId;
+    const shortName = cleanName.length > 20 
+        ? cleanName.substring(0, 20) + "..." 
+        : cleanName;
+
+    container.innerHTML = `
+        <div class="welcome-title">WELCOME PLAYER</div>
+        <div class="welcome-name">${shortName.toUpperCase()}</div>
+    `;
+
+    document.body.appendChild(container);
+
+    setTimeout(() => {
+        container.remove();
+    }, 3000);
+});
+
+
+
+        // Gelişmiş Ses Sistemi
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let audioStarted = false;
+
+        function playSound(freq, type, duration, vol, rampTo = 10) {
+            if(!audioStarted) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(rampTo, audioCtx.currentTime + duration);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        const canvas = document.getElementById('arenaCanvas');
+        const ctx = canvas.getContext('2d');
+        const bBar = document.getElementById('bBar'), rBar = document.getElementById('rBar');
+        const bPerc = document.getElementById('bPerc'), rPerc = document.getElementById('rPerc');
+        const timerEl = document.getElementById('timer'), overlay = document.getElementById('winnerOverlay');
+        const winText = document.getElementById('winText'), historyItems = document.getElementById('historyItems');
+
+        canvas.width = 1000; canvas.height = 550;
+        let particles = [], pCount = 80, timeLeft = 30, gameActive = true, winners = [];
+
+        window.boostTeam = function(team) {
+            if (team === 'red') blueFlashUntil = Date.now() + 300;
+            if (team === 'blue')  redFlashUntil  = Date.now() + 300;
+
+            playSound(1200, 'sawtooth', 0.05, 0.1, 50);
+
+            if(!gameActive) return;
+            particles.forEach(p => {
+                if(p.side === team) {
+                    const randomForce = Math.random() * (10 - 1) + 1;
+                    const force = (team === 'blue' ? randomForce : -randomForce);
+                    p.vx += force;
+                    p.pulse += 0.5; 
+                }
+            });
+            playSound(team === 'blue' ? 300 : 200, 'sine', 0.1, 0.005);
+        };
+
+        class Particle {
+            constructor() { this.init(); }
+            init() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.r = Math.random() * 6 + 6;
+                const speed = Math.random() * 2 + 2.5;
+                const angle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.pulse = Math.random() * Math.PI;
+                this.side = this.x < canvas.width/2 ? 'blue' : 'red';
+            }
+            update() {
+    if(!gameActive) return;
+
+    // Hafif sürtünme
+    this.vx *= 0.99;
+    this.vy *= 0.99;
+
+    // Minimum hız kontrolü (tam durmayı engeller)
+    const minSpeed = 0.5;
+    let speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+
+    if (speed < minSpeed) {
+        const angle = Math.atan2(this.vy, this.vx);
+        this.vx = Math.cos(angle) * minSpeed;
+        this.vy = Math.sin(angle) * minSpeed;
+    }
+
+    this.x += this.vx;
+    this.y += this.vy;
+
+    if(this.x < 10 || this.x > canvas.width - 10) this.vx *= -1;
+    if(this.y < 10 || this.y > canvas.height - 10) this.vy *= -1;
+
+    let currentSide = this.x < canvas.width/2 ? 'blue' : 'red';
+    if(this.side !== currentSide) {
+        this.side = currentSide;
+        playSound(this.side === 'blue' ? 150 : 100, 'sine', 0.1, 0.05);
+    }
+
+    this.pulse += 0.1;
+}
+
+            draw() {
+    const isBlue = this.x < canvas.width / 2;
+    const color = isBlue ? '#00f2ff' : '#ff004c';
+    
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    
+    // Sadece hareket yönüne göre döndür
+    const angle = Math.atan2(this.vy, this.vx);
+    ctx.rotate(angle);
+
+    // Ağız açıklığı animasyonu (Pulse değerine bağlı)
+    const mouthSize = (Math.sin(this.pulse * 2) + 1) * 0.2 * Math.PI;
+
+    // --- GÖVDE VE AĞIZ ---
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    
+    // Gözsüz, temiz Pac-Man gövdesi
+    ctx.arc(0, 0, this.r + 2, mouthSize, (2 * Math.PI) - mouthSize);
+    
+    ctx.lineTo(0, 0);
+    ctx.fillStyle = color;
+    
+    // Neon parlama efekti
+    ctx.shadowBlur = 15; 
+    ctx.shadowColor = color;
+    
+    ctx.fill();
+    ctx.restore();
+    
+    // Shadow ayarını sonraki çizimler için sıfırla
+    ctx.shadowBlur = 0;
+}
+        }
+
+
+        function startNewGame() {
+            particles = []; for(let i=0; i<pCount; i++) particles.push(new Particle());
+            timeLeft = 30; gameActive = true; overlay.style.display = 'none';
+            playSound(440, 'sawtooth', 0.5, 0.005);
+            timerEl.innerText = timeLeft;
+        }
+
+        function endGame() {
+            gameActive = false;
+            let bCount = particles.filter(p => p.x < canvas.width/2).length;
+            let bP = Math.round((bCount / particles.length) * 100);
+            let rP = 100 - bP;
+            
+            let winner = "";
+            let winPerc = 50;
+
+            if (bP === rP) {
+                winner = "ERROR";
+                winPerc = 50;
+                winText.innerText = winner;
+                winText.style.color = "#ffffff";
+                winText.style.textShadow = "0 0 40px rgba(255, 255, 255, 0.7)";
+                playSound(440, 'sine', 0.8, 0.01, 440);
+            } else {
+                winner = bP > rP ? "BLUE" : "RED";
+                winPerc = winner === "BLUE" ? bP : rP;
+                winText.innerText = winner;
+                winText.style.color = winner === "BLUE" ? 'var(--blue)' : 'var(--red)';
+                winText.style.textShadow = `0 0 40px ${winner === "BLUE" ? 'var(--blue)' : 'var(--red)'}`;
+                playSound(600, 'square', 0.8, 0.01, 800);
+            }
+
+            overlay.style.display = 'flex';
+            winners.unshift({name: winner, id: Date.now(), perc: winPerc});
+            if(winners.length > 5) winners.pop();
+            renderHistory();
+            setTimeout(startNewGame, 4000);
+        }
+
+        function renderHistory() {
+            historyItems.innerHTML = winners.map((w, index) => {
+                let teamColor, glowColor;
+                
+                if (w.name === 'BLUE') {
+                    teamColor = 'var(--blue)';
+                    glowColor = 'rgba(0, 242, 255, 0.3)';
+                } else if (w.name === 'RED') {
+                    teamColor = 'var(--red)';
+                    glowColor = 'rgba(255, 0, 76, 0.3)';
+                } else {
+                    teamColor = '#ffffff';
+                    glowColor = 'rgba(255, 255, 255, 0.3)';
+                }
+
+                let borderClass = w.name === 'BLUE' ? 'win-blue' : (w.name === 'RED' ? 'win-red' : 'win-draw');
+                let specialBorder = w.name === 'ERROR' ? 'border-right-color: #ffffff;' : '';
+                let flashClass = index === 0 ? 'flash' : '';
+
+                return `
+                    <div class="history-item ${borderClass} ${flashClass}"
+                         style="${specialBorder} box-shadow: inset -5px 0 15px ${glowColor};">
+                        <span class="history-rank" style="color: ${teamColor}; opacity: 0.7;">#0${index + 1}</span>
+                        <span class="history-label" style="color: ${teamColor}; text-shadow: 0 0 12px ${teamColor};">
+                            ${w.name}
+                        </span>
+                        <span class="history-perc" style="color: ${teamColor}; text-shadow: 0 0 8px ${teamColor};">
+                            %${w.perc}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        setInterval(() => { 
+            if(gameActive) { 
+                timeLeft--; 
+                timerEl.innerText = timeLeft; 
+                if(timeLeft <= 5 && timeLeft > 0) {
+                    playSound(880, 'sine', 0.1, 0.05, 880);
+                }
+                if(timeLeft <= 0) endGame(); 
+            } 
+        }, 1000);
+
+        function drawArena() {
+            ctx.strokeStyle = 'rgba(255,255,255,0.03)'; 
+            ctx.lineWidth = 1;
+            for(let i=0; i<canvas.width; i+=50) { 
+                ctx.beginPath(); 
+                ctx.moveTo(i, 0); 
+                ctx.lineTo(i, canvas.height); 
+                ctx.stroke(); 
+            }
+
+            const middle = canvas.width / 2;
+            ctx.shadowBlur = 20; 
+            ctx.shadowColor = "#ffffff"; 
+            ctx.fillStyle = "rgba(255, 255, 255, 0)";
+            ctx.fillRect(middle - 2, 0, 4, canvas.height); 
+            
+            ctx.shadowBlur = 5;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(middle - 1, 0, 2, canvas.height);
+            ctx.shadowBlur = 0; 
+
+            const centerY = canvas.height / 2 + 50;
+            const now = Date.now();
+
+            // BLUE
+            ctx.font = '900 120px Orbitron';
+            ctx.textAlign = 'center';
+            if (now < blueFlashUntil) {
+                ctx.fillStyle = 'rgba(0, 242, 255, 0.18)';
+                ctx.shadowBlur = 60;
+            } else {
+                ctx.fillStyle = 'rgba(0, 242, 255, 0.08)';
+                ctx.shadowBlur = 30;
+            }
+            ctx.shadowColor = '#00f2ff';
+            ctx.fillText('BLUE', canvas.width * 0.25, centerY);
+
+            // RED
+            if (now < redFlashUntil) {
+                ctx.fillStyle = 'rgba(255, 0, 76, 0.18)';
+                ctx.shadowBlur = 60;
+            } else {
+                ctx.fillStyle = 'rgba(255, 0, 76, 0.08)';
+                ctx.shadowBlur = 30;
+            }
+            ctx.shadowColor = '#ff004c';
+            ctx.fillText('RED', canvas.width * 0.75, centerY);
+            ctx.shadowBlur = 0;
+        }
+
+        function loop() {
+            ctx.fillStyle = 'rgba(5, 5, 10, 0.4)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawArena();
+            let bCount = 0;
+            particles.forEach(p => { p.update(); p.draw(); if(p.x < canvas.width/2) bCount++; });
+            if(gameActive) {
+                let bP = Math.round((bCount/particles.length)*100), rP = 100 - bP;
+                bBar.style.width = bP + '%'; rBar.style.width = rP + '%';
+                bPerc.innerText = bP + '%'; rPerc.innerText = rP + '%';
+            }
+            requestAnimationFrame(loop);
+        }
+
+        window.addEventListener('mousedown', () => {
+            if(!audioStarted) { 
+                audioCtx.resume(); 
+                audioStarted = true; 
+                document.getElementById('audioPrompt').style.display = 'none'; 
+
+                // Başlangıç sesi
+                playSound(220, 'sine', 0.5, 0.05, 440);
+        
+                // Arka plan müziğini başlat
+                playNextTrack();
+            }
+        });
+
+        startNewGame(); loop();
+    </script>
+</body>
+</html>
